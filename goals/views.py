@@ -10,12 +10,16 @@ from goals.serializers import (GoalSerializer, NewGoalSerializer,
 
 class UserOwnedGoalMixin:
     def get_queryset(self, *args, **kwargs):
+        if self.request.method not in ("GET", "HEAD", "OPTIONS"):
+            return self.queryset.filter(user=self.request.user)
         return self.queryset.filter(
             user=self.request.user) | self.queryset.filter(is_public=True)
 
 
 class UserOwnedTaskMixin:
     def get_queryset(self, *args, **kwargs):
+        if self.request.method not in ("GET", "HEAD", "OPTIONS"):
+            return self.queryset.filter(goal__user=self.request.user)
         return self.queryset.filter(
             goal__user=self.request.user) | self.queryset.filter(
             goal__is_public=True)

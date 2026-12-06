@@ -12,6 +12,11 @@ class NewTaskSerializer(serializers.ModelSerializer):
         model = Task
         fields = ('id', 'name', 'goal', 'completed')
 
+    def validate_goal(self, goal):
+        if goal.user != self.context['request'].user:
+            raise serializers.ValidationError('Invalid goal.')
+        return goal
+
     def is_completed(self, task):
         # TODO: New tasks are always "started" (incomplete) --
         #  is there a better way to express that?
@@ -29,6 +34,11 @@ class UpdateTaskSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         # TODO: This should be somewhere else - maybe a service object.
         completed = validated_data.pop('completed')
+        user = self.context['request'].user
+        if instance.goal.user != user:
+            validated_data = {}
+        elif validated_data.get('goal', instance.goal).user != user:
+            raise serializers.ValidationError({'goal': 'Invalid goal.'})
         task = super().update(instance, validated_data)
         status = TaskStatus.DONE if completed else TaskStatus.STARTED
         task_status, _ = task.statuses.get_or_create(
